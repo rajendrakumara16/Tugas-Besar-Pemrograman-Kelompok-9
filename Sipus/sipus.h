@@ -80,5 +80,13 @@ void isiRekap(const DaftarTransaksi& t,
     const DaftarBuku& b, int rekap[][JML_BULAN]);
 void tampilRekap(const int rekap[][JML_BULAN],
     const string namaKategori[]);
-    
+
+    // ---- Modul Anggota (Mahasiswa B) ----
+void inisialisasiAnggota(DaftarAnggota& a, int kapasitasAwal);
+void bebaskanAnggota(DaftarAnggota& a);
+bool tambahAnggota(DaftarAnggota& a, const Anggota& ag);
+bool ubahAnggota(DaftarAnggota& a, const string& id,
+                 const string& namaBaru, const string& prodiBaru);
+void tampilAnggota(const DaftarAnggota& a);
+
 #endif
