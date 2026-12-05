@@ -1,4 +1,3 @@
-
 #include "sipus.h"
 #include <iostream>
 #include <iomanip>
