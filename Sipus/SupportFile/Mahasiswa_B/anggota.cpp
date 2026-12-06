@@ -1,143 +1,78 @@
+// anggota.cpp - modul data anggota: F2 (Mahasiswa B)
 #include "sipus.h"
 #include <iostream>
 #include <iomanip>
-#include <cctype>
 
-using namespace std;
+void inisialisasi(DaftarAnggota& d, int kapasitasAwal) {
+    if (kapasitasAwal < 1) kapasitasAwal = 1;
+    d.data = new Anggota[kapasitasAwal];
+    d.n = 0;
+    d.kapasitas = kapasitasAwal;
+}
 
-// Memeriksa format ID anggota: AG-001
-bool validIdAnggota(const string& id) {
-    if (id.length() != 6) {
-        return false;
-    }
+void bebaskan(DaftarAnggota& d) {
+    delete[] d.data;
+    d.data = nullptr;
+    d.n = 0;
+    d.kapasitas = 0;
+}
 
-    if (id[0] != 'A' || id[1] != 'G' || id[2] != '-') {
-        return false;
-    }
+static void perbesar(DaftarAnggota& d) {
+    int kapBaru = d.kapasitas > 0 ? d.kapasitas * 2 : 1;
+    Anggota* baru = new Anggota[kapBaru];
+    for (int i = 0; i < d.n; i++) baru[i] = d.data[i];
+    delete[] d.data;
+    d.data = baru;
+    d.kapasitas = kapBaru;
+}
 
-    for (int i = 3; i < 6; i++) {
-        if (!isdigit(static_cast<unsigned char>(id[i]))) {
-            return false;
-        }
-    }
+static bool anggotaValid(const Anggota& a) {
+    return formatKodeValid(a.id, "AG") && teksValid(a.nama) && teksValid(a.prodi) &&
+           a.sedangPinjam >= 0 && a.sedangPinjam <= MAKS_PINJAM;
+}
 
+int cariIndeksAnggota(const DaftarAnggota& d, const string& id) {
+    for (int i = 0; i < d.n; i++)
+        if (d.data[i].id == id) return i;
+    return -1;
+}
+
+// Mengembalikan pointer ke record anggota (nullptr jika tidak ada)
+Anggota* cariAnggota(DaftarAnggota& d, const string& id) {
+    int idx = cariIndeksAnggota(d, id);
+    return idx < 0 ? nullptr : &d.data[idx];
+}
+
+bool tambahAnggota(DaftarAnggota& d, const Anggota& a) {
+    if (!anggotaValid(a)) return false;
+    if (cariIndeksAnggota(d, a.id) >= 0) return false;    // ID harus unik
+    if (d.n == d.kapasitas) perbesar(d);
+    d.data[d.n] = a;
+    d.n++;
     return true;
 }
 
-// Memperbesar kapasitas array
-bool perbesarAnggota(DaftarAnggota& a) {
-    int kapasitasBaru = a.kapasitas * 2;
-
-    Anggota* dataBaru = new Anggota[kapasitasBaru];
-
-    for (int i = 0; i < a.n; i++) {
-        dataBaru[i] = a.data[i];
-    }
-
-    delete[] a.data;
-
-    a.data = dataBaru;
-    a.kapasitas = kapasitasBaru;
-
-    return true;
-}
-
-// Menginisialisasi array anggota
-void inisialisasiAnggota(DaftarAnggota& a, int kapasitasAwal) {
-    if (kapasitasAwal < 1) {
-        kapasitasAwal = 1;
-    }
-
-    if (kapasitasAwal > 4) {
-        kapasitasAwal = 4;
-    }
-
-    a.data = new Anggota[kapasitasAwal];
-    a.n = 0;
-    a.kapasitas = kapasitasAwal;
-}
-
-// Membebaskan memori anggota
-void bebaskanAnggota(DaftarAnggota& a) {
-    delete[] a.data;
-
-    a.data = nullptr;
-    a.n = 0;
-    a.kapasitas = 0;
-}
-
-// Menambahkan anggota baru
-bool tambahAnggota(DaftarAnggota& a, const Anggota& ag) {
-    if (!validIdAnggota(ag.id) ||
-        ag.nama.empty() || ag.prodi.empty()) {
-        return false;
-    }
-
-    // Memeriksa ID ganda
-    for (int i = 0; i < a.n; i++) {
-        if (a.data[i].id == ag.id) {
-            return false;
-        }
-    }
-
-    // Memperbesar array jika sudah penuh
-    if (a.n == a.kapasitas) {
-        perbesarAnggota(a);
-    }
-
-    a.data[a.n] = ag;
-    a.data[a.n].sedangPinjam = 0;
-    a.n++;
-
-    return true;
-}
-
-// Mengubah data anggota
-bool ubahAnggota(DaftarAnggota& a, const string& id,
+bool ubahAnggota(DaftarAnggota& d, const string& id,
                  const string& namaBaru, const string& prodiBaru) {
-
-    if (namaBaru.empty() || prodiBaru.empty()) {
-        return false;
-    }
-
-    for (int i = 0; i < a.n; i++) {
-        if (a.data[i].id == id) {
-            a.data[i].nama = namaBaru;
-            a.data[i].prodi = prodiBaru;
-
-            return true;
-        }
-    }
-
-    return false;
+    Anggota* a = cariAnggota(d, id);
+    if (a == nullptr) return false;
+    if (!teksValid(namaBaru) || !teksValid(prodiBaru)) return false;
+    a->nama = namaBaru;
+    a->prodi = prodiBaru;
+    return true;
 }
 
-// Menampilkan seluruh data anggota
-void tampilAnggota(const DaftarAnggota& a) {
-    if (a.n == 0) {
-        cout << "\nBelum ada data anggota.\n";
-        return;
+void tampilAnggota(const DaftarAnggota& d) {
+    cout << "\n" << left << setw(8) << "ID" << setw(28) << "Nama" << setw(24) << "Prodi"
+         << right << setw(10) << "Dipinjam" << left << '\n';
+    cout << string(70, '-') << '\n';
+    if (d.n == 0) cout << "(belum ada data anggota)\n";
+    for (int i = 0; i < d.n; i++) {
+        const Anggota& a = d.data[i];
+        cout << left << setw(8) << a.id << setw(28) << potong(a.nama, 27)
+             << setw(24) << potong(a.prodi, 23) << right << setw(10) << a.sedangPinjam
+             << left << '\n';
     }
-
-    cout << "\n========== DATA ANGGOTA ==========\n";
-
-    cout << left
-         << setw(12) << "ID"
-         << setw(25) << "Nama"
-         << setw(25) << "Program Studi"
-         << setw(15) << "Pinjaman"
-         << endl;
-
-    cout << string(77, '-') << endl;
-
-    for (int i = 0; i < a.n; i++) {
-        cout << left
-             << setw(12) << a.data[i].id
-             << setw(25) << a.data[i].nama
-             << setw(25) << a.data[i].prodi
-             << setw(15) << a.data[i].sedangPinjam
-             << endl;
-    }
-
-    cout << "\nTotal anggota: " << a.n << endl;
+    cout << string(70, '-') << '\n';
+    cout << d.n << " anggota (kapasitas array: " << d.kapasitas << ")\n";
 }
